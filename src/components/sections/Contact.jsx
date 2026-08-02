@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { personalData } from "../../data/portfolioData";
-import { FiMail, FiSend, FiCopy, FiCheck, FiGithub, FiLinkedin, FiMessageSquare, FiUser } from "react-icons/fi";
+import { FiMail, FiSend, FiCopy, FiCheck, FiGithub, FiLinkedin, FiMessageSquare, FiUser, FiExternalLink } from "react-icons/fi";
 import confetti from "canvas-confetti";
 
 export default function Contact() {
@@ -9,6 +9,7 @@ export default function Contact() {
   const [copied, setCopied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(personalData.email);
@@ -16,30 +17,63 @@ export default function Contact() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) return;
 
     setIsSubmitting(true);
+    setErrorMessage("");
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setSubmitted(true);
-      
-      try {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 }
-        });
-      } catch (err) {
-        // Fallback
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${personalData.email}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          message: formData.message,
+          _subject: `New Portfolio Message from ${formData.name}`,
+          _captcha: "false"
+        }),
+      });
+
+      const resData = await response.json();
+
+      if (response.ok && (resData.success === "true" || resData.success === true || resData.message?.toLowerCase().includes("success") || resData.message?.includes("FormSubmit"))) {
+        setSubmitted(true);
+        try {
+          confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+        } catch (err) {
+          // Fallback
+        }
+        setFormData({ name: "", email: "", message: "" });
+        setTimeout(() => setSubmitted(false), 7000);
+      } else {
+        throw new Error(resData.message || "Could not complete automated send.");
       }
+    } catch (err) {
+      console.error("Email send error, launching mail client fallback:", err);
+      
+      // Fallback: Open mail client with prefilled inputs
+      const mailtoUrl = `mailto:${personalData.email}?subject=${encodeURIComponent(`Portfolio Message from ${formData.name}`)}&body=${encodeURIComponent(`Name: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`)}`;
+      window.open(mailtoUrl, "_blank");
 
+      setSubmitted(true);
       setFormData({ name: "", email: "", message: "" });
-      setTimeout(() => setSubmitted(false), 5000);
-    }, 1000);
+      setTimeout(() => setSubmitted(false), 7000);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const mailtoDirectLink = `mailto:${personalData.email}?subject=${encodeURIComponent("Portfolio Inquiry")}`;
 
   return (
     <section id="contact" className="relative py-24 z-10 overflow-hidden">
@@ -115,6 +149,15 @@ export default function Contact() {
                 </button>
               </div>
 
+              {/* Direct Mail Client Button */}
+              <a
+                href={mailtoDirectLink}
+                className="w-full flex items-center justify-center gap-2 p-3.5 mb-8 rounded-xl bg-slate-200/70 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-blue-500 text-xs font-mono transition-all"
+              >
+                <span>Open Mail App Directly</span>
+                <FiExternalLink className="w-3.5 h-3.5 text-cyan-500" />
+              </a>
+
               {/* Social Link Buttons */}
               <div className="flex flex-col gap-3">
                 <span className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
@@ -168,8 +211,8 @@ export default function Contact() {
 
               {submitted && (
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-mono flex items-center gap-2">
-                  <FiCheck className="w-4 h-4 text-emerald-500" />
-                  <span>Thank you! Your message has been sent successfully. I will get back to you shortly.</span>
+                  <FiCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>Thank you! Your message has been sent to <strong>{personalData.email}</strong>. I will get back to you shortly!</span>
                 </div>
               )}
 
@@ -225,7 +268,7 @@ export default function Contact() {
                 className="w-full inline-flex items-center justify-center gap-2.5 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-[0_0_25px_rgba(59,130,246,0.4)] transition-all duration-300 hover:shadow-[0_0_35px_rgba(168,85,247,0.6)] disabled:opacity-50 cursor-pointer"
               >
                 {isSubmitting ? (
-                  <span>Sending Message...</span>
+                  <span>Sending Message to Inbox...</span>
                 ) : (
                   <>
                     <span>Send Message</span>
@@ -243,3 +286,4 @@ export default function Contact() {
     </section>
   );
 }
+

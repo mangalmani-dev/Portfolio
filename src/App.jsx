@@ -6,6 +6,7 @@ import MouseGlow from "./components/common/MouseGlow";
 import BackgroundGrid from "./components/common/BackgroundGrid";
 import Navbar from "./components/common/Navbar";
 import ScrollToTop from "./components/common/ScrollToTop";
+import AiAgent from "./components/common/AiAgent";
 import Hero from "./components/sections/Hero";
 import About from "./components/sections/About";
 import Skills from "./components/sections/Skills";
@@ -53,8 +54,9 @@ export default function App() {
           {/* Footer */}
           <Footer />
 
-          {/* Floating Back to Top Button */}
+          {/* Floating Back to Top Button & AI Agent */}
           <ScrollToTop />
+          <AiAgent />
         </>
       )}
     </div>
